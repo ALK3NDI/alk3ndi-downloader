@@ -1,5 +1,15 @@
+const API_BASE = "https://represents-hawaii-induction-watt.trycloudflare.com/";
 
-const API_BASE = "https://alk3ndi-downloader.onrender.com";
+function apiHeaders() {
+  let key = sessionStorage.getItem("alk3ndi-api-key");
+  if (!key) {
+    key = window.prompt("Enter your ALK3NDI server access key:");
+    if (!key) throw new Error("Server access key is required.");
+    key = key.trim();
+    sessionStorage.setItem("alk3ndi-api-key", key);
+  }
+  return { "Content-Type": "application/json", "X-API-Key": key };
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,43 +26,34 @@ const words = {
     eyebrow: "MULTI-PLATFORM DOWNLOADER",
     headline: 'Your media.<br><span>Ready to save.</span>',
     intro: "Choose what you want to download.",
-
     videoTab: "Video Downloader",
     gifTab: "GIF Downloader",
-
     linkLabel: "VIDEO LINK",
     fetch: "Fetch video",
     hint: "Supports public links from many sites. Some platforms may restrict access.",
     qualityLabel: "QUALITY",
     formatLabel: "FORMAT",
     download: "Download video",
-
     gifLinkLabel: "GIF OR POST LINK",
     fetchGif: "Fetch GIF",
     gifHint: "Paste a public GIF link or a supported social media post.",
     gifFormatLabel: "OUTPUT FORMAT",
     gifDownload: "Download media",
-
     platforms: "One link · multiple supported platforms",
     legal: "Only download content you own or have permission to save. Respect copyright and each platform’s terms. This tool does not bypass DRM, private accounts, or login restrictions.",
     footer: "Built for simple, responsible downloading.",
-
     language: "العربية",
-
     working: "Checking link…",
     downloadWorking: "Preparing download…",
     gifWorking: "Checking GIF link…",
     gifDownloadWorking: "Preparing GIF download…",
-
     badUrl: "Enter a valid public URL.",
     noApi: "Backend is not connected.",
     genericError: "Could not process this link. The site may be unsupported, private, or temporarily unavailable.",
-
     best: "Best available",
     original: "Best/original",
     mp4: "MP4",
     gif: "GIF",
-
     ready: "Video details loaded.",
     gifReady: "Media details loaded.",
     downloadStarted: "Download started.",
@@ -63,43 +64,34 @@ const words = {
     eyebrow: "أداة تحميل من منصات متعددة",
     headline: 'ملفاتك.<br><span>جاهزة للحفظ.</span>',
     intro: "اختر نوع المحتوى الذي تريد تحميله.",
-
     videoTab: "تحميل الفيديو",
     gifTab: "تحميل GIF",
-
     linkLabel: "رابط الفيديو",
     fetch: "استخراج الفيديو",
     hint: "يدعم روابط عامة من مواقع عديدة، وقد تفرض بعض المنصات قيودا على الوصول.",
     qualityLabel: "الجودة",
     formatLabel: "الصيغة",
     download: "تحميل الفيديو",
-
     gifLinkLabel: "رابط GIF أو المنشور",
     fetchGif: "استخراج GIF",
     gifHint: "الصق رابط GIF مباشر أو رابط منشور من منصة مدعومة.",
     gifFormatLabel: "صيغة التحميل",
     gifDownload: "تحميل الملف",
-
     platforms: "رابط واحد · منصات متعددة مدعومة",
     legal: "حمّل فقط المحتوى الذي تملكه أو لديك إذن بحفظه. احترم حقوق النشر وشروط كل منصة. لا تتجاوز هذه الأداة حماية DRM أو الحسابات الخاصة أو قيود تسجيل الدخول.",
     footer: "مصمم للتحميل البسيط والمسؤول.",
-
     language: "English",
-
     working: "جار التحقق من الرابط…",
     downloadWorking: "جار تجهيز التحميل…",
     gifWorking: "جار التحقق من رابط GIF…",
     gifDownloadWorking: "جار تجهيز تحميل الملف…",
-
     badUrl: "أدخل رابطا عاما وصحيحا.",
     noApi: "الخادم غير مربوط.",
     genericError: "تعذرت معالجة الرابط. قد يكون الموقع غير مدعوم أو المحتوى خاصا أو الخدمة غير متاحة مؤقتا.",
-
     best: "أفضل جودة متاحة",
     original: "الأفضل / الأصلي",
     mp4: "MP4",
     gif: "GIF",
-
     ready: "تم استخراج معلومات الفيديو.",
     gifReady: "تم استخراج معلومات الملف.",
     downloadStarted: "بدأ تنزيل الفيديو.",
@@ -247,7 +239,7 @@ async function fetchInfo() {
   try {
     const response = await fetch(`${API_BASE}/api/info`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ url })
     });
 
@@ -315,7 +307,7 @@ async function downloadVideo() {
   try {
     const response = await fetch(`${API_BASE}/api/download`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({
         url: $("videoUrl").value.trim(),
         quality: $("quality").value,
@@ -369,7 +361,7 @@ async function fetchGifInfo() {
   try {
     const response = await fetch(`${API_BASE}/api/gif/info`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ url })
     });
 
@@ -420,7 +412,7 @@ async function downloadGif() {
   try {
     const response = await fetch(`${API_BASE}/api/gif/download`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({
         url: $("gifUrl").value.trim(),
         format: $("gifFormat").value
