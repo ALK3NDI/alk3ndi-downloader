@@ -136,6 +136,11 @@ def ydl_options():
 
         "nocheckcertificate": False,
         "geo_bypass": False,
+        "extractor_args": {
+    "youtube": {
+        "player_client": ["mweb", "tv", "web_safari"]
+    }
+},
     }
 
 
