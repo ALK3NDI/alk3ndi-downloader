@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import socket
+import subprocess
 import tempfile
 
 from pathlib import Path
@@ -35,7 +36,7 @@ logger.info("YT-DLP VERSION: %s", yt_dlp.version.__version__)
 # FastAPI
 app = FastAPI(
     title="ALK3NDI Downloader API",
-    version="1.1.0"
+    version="1.2.0"
 )
 
 origins = [
@@ -56,6 +57,7 @@ app.add_middleware(
 # Limits
 MAX_DURATION = int(os.getenv("MAX_DURATION_SECONDS", "3600"))
 MAX_FILE_MB = int(os.getenv("MAX_FILE_MB", "500"))
+MAX_GIF_DURATION = int(os.getenv("MAX_GIF_DURATION_SECONDS", "60"))
 
 
 # Request models
@@ -68,6 +70,13 @@ class DownloadRequest(VideoRequest):
     format: str = Field(
         default="mp4",
         pattern="^(mp4|original)$"
+    )
+
+
+class GifDownloadRequest(VideoRequest):
+    format: str = Field(
+        default="gif",
+        pattern="^(gif|mp4)$"
     )
 
 
@@ -112,7 +121,7 @@ def validate_public_url(raw: str) -> str:
 
         raise HTTPException(
             status_code=400,
-            detail="Please provide a valid public http/https video URL."
+            detail="Please provide a valid public http/https URL."
         )
 
 
@@ -136,11 +145,12 @@ def ydl_options():
 
         "nocheckcertificate": False,
         "geo_bypass": False,
+
         "extractor_args": {
-    "youtube": {
-        "player_client": ["mweb", "tv", "web_safari"]
-    }
-},
+            "youtube": {
+                "player_client": ["mweb", "tv", "web_safari"]
+            }
+        },
     }
 
 
@@ -153,7 +163,7 @@ def safe_filename(title: str) -> str:
         flags=re.UNICODE
     ).strip(" .")
 
-    return title[:100] or "alk3ndi-video"
+    return title[:100] or "alk3ndi-media"
 
 
 # Duration validation
@@ -174,6 +184,62 @@ def check_duration(data):
             status_code=400,
             detail="Live streams are not supported."
         )
+
+
+def check_gif_duration(data):
+    check_duration(data)
+
+    duration = data.get("duration")
+
+    if duration and duration > MAX_GIF_DURATION:
+        raise HTTPException(
+            status_code=413,
+            detail=f"GIF conversion is limited to {MAX_GIF_DURATION} seconds."
+        )
+
+
+# Find downloaded file
+def find_downloaded_file(temp_dir):
+    files = [
+        p for p in Path(temp_dir).iterdir()
+        if p.is_file()
+        and not p.name.endswith((".part", ".ytdl"))
+    ]
+
+    if not files:
+        raise RuntimeError("Download produced no file")
+
+    file_path = max(
+        files,
+        key=lambda p: p.stat().st_size
+    )
+
+    if file_path.stat().st_size > MAX_FILE_MB * 1024 * 1024:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File exceeds the {MAX_FILE_MB} MB limit."
+        )
+
+    return file_path
+
+
+# FFmpeg helper
+def run_ffmpeg(command):
+    if not shutil.which("ffmpeg"):
+        raise RuntimeError("FFmpeg is not installed on the server.")
+
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        timeout=180
+    )
+
+    if result.returncode != 0:
+        logger.error("FFmpeg error: %s", result.stderr[-3000:])
+        raise RuntimeError("Media conversion failed.")
+
+    return result
 
 
 # Health endpoint
@@ -264,14 +330,12 @@ def info(req: VideoRequest):
         )
 
 
-# Download endpoint
+# Video download endpoint
 @app.post("/api/download")
 def download(req: DownloadRequest):
     url = validate_public_url(req.url)
 
-    temp_dir = tempfile.mkdtemp(
-        prefix="alk3ndi_"
-    )
+    temp_dir = tempfile.mkdtemp(prefix="alk3ndi_")
 
     quality = (
         req.quality
@@ -280,9 +344,8 @@ def download(req: DownloadRequest):
     )
 
     try:
-        logger.info("Starting download request")
+        logger.info("Starting video download request")
 
-        # Check video information before downloading
         with yt_dlp.YoutubeDL(ydl_options()) as ydl:
             preview = ydl.extract_info(
                 url,
@@ -294,7 +357,6 @@ def download(req: DownloadRequest):
 
         check_duration(preview)
 
-        # Format selection
         if req.format == "mp4":
             if quality.isdigit():
                 fmt = (
@@ -327,31 +389,13 @@ def download(req: DownloadRequest):
         if merge:
             opts["merge_output_format"] = merge
 
-        # Download
         with yt_dlp.YoutubeDL(opts) as ydl:
             info_data = ydl.extract_info(
                 url,
                 download=True
             )
 
-        files = [
-            p for p in Path(temp_dir).iterdir()
-            if p.is_file()
-        ]
-
-        if not files:
-            raise RuntimeError("Download produced no file")
-
-        file_path = max(
-            files,
-            key=lambda p: p.stat().st_size
-        )
-
-        if file_path.stat().st_size > MAX_FILE_MB * 1024 * 1024:
-            raise HTTPException(
-                status_code=413,
-                detail=f"File exceeds the {MAX_FILE_MB} MB limit."
-            )
+        file_path = find_downloaded_file(temp_dir)
 
         title = safe_filename(
             (info_data or {}).get("title", "alk3ndi-video")
@@ -361,28 +405,19 @@ def download(req: DownloadRequest):
             ".mp4" if req.format == "mp4" else ".bin"
         )
 
-        logger.info(
-            "Download completed successfully: %s",
-            title
-        )
+        logger.info("Video download completed: %s", title)
 
         return FileResponse(
             path=file_path,
             filename=title + suffix,
             media_type="application/octet-stream",
             background=BackgroundTask(
-                lambda: shutil.rmtree(
-                    temp_dir,
-                    ignore_errors=True
-                )
+                lambda: shutil.rmtree(temp_dir, ignore_errors=True)
             )
         )
 
     except HTTPException:
-        shutil.rmtree(
-            temp_dir,
-            ignore_errors=True
-        )
+        shutil.rmtree(temp_dir, ignore_errors=True)
         raise
 
     except Exception as e:
@@ -392,12 +427,205 @@ def download(req: DownloadRequest):
             e
         )
 
-        shutil.rmtree(
-            temp_dir,
-            ignore_errors=True
-        )
+        shutil.rmtree(temp_dir, ignore_errors=True)
 
         raise HTTPException(
             status_code=422,
             detail="Download failed. Check server logs."
+        )
+
+
+# GIF information endpoint
+@app.post("/api/gif/info")
+def gif_info(req: VideoRequest):
+    url = validate_public_url(req.url)
+
+    try:
+        logger.info("Starting GIF/media information extraction")
+
+        with yt_dlp.YoutubeDL(ydl_options()) as ydl:
+            data = ydl.extract_info(
+                url,
+                download=False
+            )
+
+        if not data:
+            raise ValueError("No media information returned")
+
+        check_gif_duration(data)
+
+        return {
+            "title": data.get("title") or "ALK3NDI media",
+            "thumbnail": data.get("thumbnail"),
+            "duration": data.get("duration"),
+            "extractor": (
+                data.get("extractor_key")
+                or data.get("extractor")
+                or "Direct media"
+            )
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        logger.exception(
+            "GIF INFO ERROR: %s: %s",
+            type(e).__name__,
+            e
+        )
+
+        raise HTTPException(
+            status_code=422,
+            detail="Could not extract this media. The link may be unsupported or private."
+        )
+
+
+# GIF / MP4 download endpoint
+@app.post("/api/gif/download")
+def gif_download(req: GifDownloadRequest):
+    url = validate_public_url(req.url)
+
+    temp_dir = tempfile.mkdtemp(prefix="alk3ndi_gif_")
+
+    try:
+        logger.info(
+            "Starting GIF/media download. Output format: %s",
+            req.format
+        )
+
+        # Extract media information
+        with yt_dlp.YoutubeDL(ydl_options()) as ydl:
+            preview = ydl.extract_info(
+                url,
+                download=False
+            )
+
+        if not preview:
+            raise ValueError("No media information returned")
+
+        check_gif_duration(preview)
+
+        title = safe_filename(
+            preview.get("title", "alk3ndi-media")
+        )
+
+        # Download source media
+        opts = ydl_options() | {
+            "skip_download": False,
+            "format": "bestvideo+bestaudio/best",
+            "outtmpl": str(
+                Path(temp_dir) / "source.%(ext)s"
+            ),
+            "max_filesize": MAX_FILE_MB * 1024 * 1024,
+            "merge_output_format": "mp4",
+        }
+
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            ydl.extract_info(
+                url,
+                download=True
+            )
+
+        source = find_downloaded_file(temp_dir)
+
+        output_ext = req.format
+        output_path = Path(temp_dir) / f"output.{output_ext}"
+
+        # Convert to GIF
+        if req.format == "gif":
+            command = [
+                "ffmpeg",
+                "-y",
+                "-i", str(source),
+                "-t", str(MAX_GIF_DURATION),
+                "-an",
+                "-vf",
+                (
+                    "fps=15,"
+                    "scale=480:-1:flags=lanczos,"
+                    "split[s0][s1];"
+                    "[s0]palettegen[p];"
+                    "[s1][p]paletteuse"
+                ),
+                "-loop", "0",
+                str(output_path)
+            ]
+
+        # Convert to MP4
+        else:
+            command = [
+                "ffmpeg",
+                "-y",
+                "-i", str(source),
+                "-map", "0:v:0",
+                "-map", "0:a?",
+                "-t", str(MAX_GIF_DURATION),
+                "-c:v", "libx264",
+                "-preset", "veryfast",
+                "-crf", "23",
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac",
+                "-movflags", "+faststart",
+                str(output_path)
+            ]
+
+        run_ffmpeg(command)
+
+        if not output_path.exists():
+            raise RuntimeError("Converted file was not created")
+
+        if output_path.stat().st_size == 0:
+            raise RuntimeError("Converted file is empty")
+
+        if output_path.stat().st_size > MAX_FILE_MB * 1024 * 1024:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Converted file exceeds the {MAX_FILE_MB} MB limit."
+            )
+
+        media_type = (
+            "image/gif"
+            if req.format == "gif"
+            else "video/mp4"
+        )
+
+        logger.info(
+            "GIF/media conversion completed: %s",
+            output_path.name
+        )
+
+        return FileResponse(
+            path=output_path,
+            filename=f"{title}.{output_ext}",
+            media_type=media_type,
+            background=BackgroundTask(
+                lambda: shutil.rmtree(temp_dir, ignore_errors=True)
+            )
+        )
+
+    except HTTPException:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise
+
+    except subprocess.TimeoutExpired:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+        raise HTTPException(
+            status_code=408,
+            detail="Media conversion timed out. Try a shorter clip."
+        )
+
+    except Exception as e:
+        logger.exception(
+            "GIF DOWNLOAD ERROR: %s: %s",
+            type(e).__name__,
+            e
+        )
+
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+        raise HTTPException(
+            status_code=422,
+            detail="Could not convert or download this media. Check server logs."
         )
