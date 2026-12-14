@@ -1,4 +1,4 @@
-const API_BASE = (window.AK3NDI_API_URL || "").replace(/\/$/, "");
+const API_BASE = "https://alk3ndi-downloader.onrender.com";
 const $ = (id) => document.getElementById(id);
 let currentVideo = null;
 let lang = localStorage.getItem("alk3ndi-language") || "en";
