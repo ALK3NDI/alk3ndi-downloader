@@ -91,8 +91,9 @@ def info(req: VideoRequest):
                 "qualities": qualities}
     except HTTPException:
         raise
-    except Exception:
-        raise HTTPException(status_code=422, detail="Could not extract this video. The site may be unsupported, private, or temporarily blocking access.")
+    except Exception as e:
+        print(f"YT-DLP ERROR: {type(e).__name__}: {e}", flush=True)
+        raise HTTPException(status_code=422, detail="Could not extract this video. Check server logs.")
 
 @app.post("/api/download")
 def download(req: DownloadRequest):
