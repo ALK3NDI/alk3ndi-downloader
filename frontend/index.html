@@ -1,10 +1,11 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#090909" />
-  <meta name="description" content="ALK3NDI Downloader — save publicly accessible videos from supported platforms." />
+  <meta name="description" content="ALK3NDI Downloader — video and GIF downloader." />
   <title>ALK3NDI Downloader</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,43 +13,168 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
   <header class="topbar">
-    <a class="brand" href="#top" aria-label="ALK3NDI Downloader home"><span class="brand-mark">A</span><span>ALK3NDI <b>DOWNLOADER</b></span></a>
-    <button id="languageToggle" class="language" type="button" aria-label="Switch language">العربية</button>
+    <a class="brand" href="#top" aria-label="ALK3NDI Downloader home">
+      <span class="brand-mark">A</span>
+      <span>ALK3NDI <b>DOWNLOADER</b></span>
+    </a>
+    <button id="languageToggle" class="language" type="button">العربية</button>
   </header>
 
   <main id="top" class="shell">
     <section class="hero">
-      <div class="eyebrow"><span class="pulse"></span><span data-i18n="eyebrow">MULTI-PLATFORM VIDEO TOOL</span></div>
-      <h1 data-i18n="headline">Your video.<br><span>Ready to save.</span></h1>
-      <p class="intro" data-i18n="intro">Paste a public video link from a supported platform. Simple, clean, and fast.</p>
 
-      <section class="download-card" aria-label="Video downloader">
-        <label for="videoUrl" data-i18n="linkLabel">VIDEO LINK</label>
-        <div class="url-row">
-          <input id="videoUrl" type="url" inputmode="url" placeholder="https://..." autocomplete="url" />
-          <button id="fetchButton" class="primary" type="button"><span data-i18n="fetch">Fetch video</span><span aria-hidden="true">↗</span></button>
-        </div>
-        <p class="hint" data-i18n="hint">Supports public links from many sites. Some platforms may restrict access.</p>
-        <div id="status" class="status" role="status" aria-live="polite"></div>
-        <div id="result" class="result" hidden>
-          <div class="video-meta">
-            <img id="thumbnail" alt="" />
-            <div class="meta-copy"><h2 id="videoTitle"></h2><p id="videoDetails"></p></div>
+      <div class="eyebrow">
+        <span class="pulse"></span>
+        <span data-i18n="eyebrow">MULTI-PLATFORM DOWNLOADER</span>
+      </div>
+
+      <h1 data-i18n="headline">
+        Your media.<br><span>Ready to save.</span>
+      </h1>
+
+      <p class="intro" data-i18n="intro">
+        Choose what you want to download.
+      </p>
+
+      <!-- Section navigation -->
+      <nav class="section-tabs" aria-label="Downloader sections">
+        <button id="videoTab" class="section-tab active" type="button" aria-pressed="true">
+          <span class="tab-icon">▶</span>
+          <span data-i18n="videoTab">Video Downloader</span>
+        </button>
+
+        <button id="gifTab" class="section-tab" type="button" aria-pressed="false">
+          <span class="tab-icon">GIF</span>
+          <span data-i18n="gifTab">GIF Downloader</span>
+        </button>
+      </nav>
+
+      <!-- VIDEO SECTION -->
+      <section id="videoSection" class="download-section">
+        <div class="download-card" aria-label="Video downloader">
+
+          <label for="videoUrl" data-i18n="linkLabel">VIDEO LINK</label>
+
+          <div class="url-row">
+            <input id="videoUrl" type="url" inputmode="url"
+              placeholder="https://..." autocomplete="url" />
+
+            <button id="fetchButton" class="primary" type="button">
+              <span data-i18n="fetch">Fetch video</span>
+              <span aria-hidden="true">↗</span>
+            </button>
           </div>
-          <div class="options-row">
-            <div class="field"><label for="quality" data-i18n="qualityLabel">QUALITY</label><select id="quality"><option value="best">Best available</option></select></div>
-            <div class="field"><label for="format" data-i18n="formatLabel">FORMAT</label><select id="format"><option value="mp4">MP4</option><option value="original">Best/original</option></select></div>
+
+          <p class="hint" data-i18n="hint">
+            Supports public links from many sites.
+          </p>
+
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+
+          <div id="result" class="result" hidden>
+            <div class="video-meta">
+              <img id="thumbnail" alt="" />
+              <div class="meta-copy">
+                <h2 id="videoTitle"></h2>
+                <p id="videoDetails"></p>
+              </div>
+            </div>
+
+            <div class="options-row">
+              <div class="field">
+                <label for="quality" data-i18n="qualityLabel">QUALITY</label>
+                <select id="quality">
+                  <option value="best">Best available</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="format" data-i18n="formatLabel">FORMAT</label>
+                <select id="format">
+                  <option value="mp4">MP4</option>
+                  <option value="original">Best/original</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="downloadButton" class="primary download-action" type="button">
+              <span data-i18n="download">Download video</span>
+              <span aria-hidden="true">↓</span>
+            </button>
           </div>
-          <button id="downloadButton" class="primary download-action" type="button"><span data-i18n="download">Download video</span><span aria-hidden="true">↓</span></button>
         </div>
       </section>
-      <div class="platform-note"><span class="note-line"></span><span data-i18n="platforms">One link · multiple supported platforms</span><span class="note-line"></span></div>
-      <p class="legal" data-i18n="legal">Only download content you own or have permission to save. Respect copyright and each platform’s terms. This tool does not bypass DRM, private accounts, or login restrictions.</p>
+
+      <!-- GIF SECTION -->
+      <section id="gifSection" class="download-section" hidden>
+        <div class="download-card" aria-label="GIF downloader">
+
+          <label for="gifUrl" data-i18n="gifLinkLabel">GIF OR POST LINK</label>
+
+          <div class="url-row">
+            <input id="gifUrl" type="url" inputmode="url"
+              placeholder="https://..." autocomplete="url" />
+
+            <button id="fetchGifButton" class="primary" type="button">
+              <span data-i18n="fetchGif">Fetch GIF</span>
+              <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+
+          <p class="hint" data-i18n="gifHint">
+            Paste a public GIF link or a supported social media post.
+          </p>
+
+          <div id="gifStatus" class="status" role="status" aria-live="polite"></div>
+
+          <div id="gifResult" class="result" hidden>
+
+            <div class="video-meta">
+              <img id="gifThumbnail" alt="" />
+              <div class="meta-copy">
+                <h2 id="gifTitle"></h2>
+                <p id="gifDetails"></p>
+              </div>
+            </div>
+
+            <div class="field gif-format-field">
+              <label for="gifFormat" data-i18n="gifFormatLabel">OUTPUT FORMAT</label>
+              <select id="gifFormat">
+                <option value="gif">GIF</option>
+                <option value="mp4">MP4</option>
+              </select>
+            </div>
+
+            <button id="downloadGifButton" class="primary download-action" type="button">
+              <span data-i18n="gifDownload">Download media</span>
+              <span aria-hidden="true">↓</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="platform-note">
+        <span class="note-line"></span>
+        <span data-i18n="platforms">One link · multiple supported platforms</span>
+        <span class="note-line"></span>
+      </div>
+
+      <p class="legal" data-i18n="legal">
+        Only download content you own or have permission to save.
+        Respect copyright and each platform’s terms.
+      </p>
     </section>
-    <footer><span>© <span id="year"></span> ALK3NDI</span><span data-i18n="footer">Built for simple, responsible downloading.</span></footer>
+
+    <footer>
+      <span>© <span id="year"></span> ALK3NDI</span>
+      <span data-i18n="footer">Built for simple, responsible downloading.</span>
+    </footer>
   </main>
+
   <script src="app.js"></script>
 </body>
 </html>
