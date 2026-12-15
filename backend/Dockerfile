@@ -28,7 +28,9 @@ RUN cd /opt/bgutil-ytdlp-pot-provider/server \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Use yt-dlp nightly: YouTube frequently changes its player/API behavior.
+RUN pip install --no-cache-dir --pre "yt-dlp[default]" \
+    && pip install --no-cache-dir -r requirements.txt
 
 COPY main.py .
 
