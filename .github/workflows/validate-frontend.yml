@@ -26,3 +26,9 @@ jobs:
       - name: Build frontend
         run: npm run build
         working-directory: frontend
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Run browser smoke test
+        run: npm run test:smoke
+        working-directory: frontend
