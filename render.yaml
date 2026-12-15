@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: alk3ndi-downloader-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: MAX_DURATION_SECONDS
+        value: "3600"
+      - key: MAX_FILE_MB
+        value: "500"
+      - key: MAX_GIF_DURATION_SECONDS
+        value: "20"
