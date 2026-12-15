@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
 import ScanlineBloom from "./components/ui/scanline-bloom";
 
-const API_BASE = import.meta.env.VITE_API_BASE || "https://represents-hawaii-induction-watt.trycloudflare.com";
+const API_BASE = (import.meta.env.VITE_API_BASE || "https://alk3ndi-downloader-api.onrender.com").replace(/\/$/, "");
 type Info = { title?: string; extractor?: string; duration?: number; thumbnail?: string; qualities?: {label:string;value:string}[] };
 type Lang = "en" | "ar";
 const copy = {
