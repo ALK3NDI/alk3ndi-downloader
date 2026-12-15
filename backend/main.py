@@ -149,14 +149,7 @@ def ydl_options():
         "nocheckcertificate": False,
         "geo_bypass": False,
 
-        # Let the installed yt-dlp release choose its maintained YouTube
-        # player clients. Hard-coding older clients (mweb/tv/web_safari)
-        # can trigger current YouTube 403/429 failures.
-        "extractor_args": {
-            "youtube": {
-                "pot_trace": ["true"]
-            }
-        },
+        # Leave YouTube player-client selection to the current yt-dlp release.
     }
 
 
