@@ -28,7 +28,9 @@ RUN cd /opt/bgutil-ytdlp-pot-provider/server \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Install all runtime dependencies, including yt-dlp, in one resolved step.
+RUN pip install --no-cache-dir --upgrade -r requirements.txt \
+    && python -c "import yt_dlp; print('yt-dlp runtime installed:', yt_dlp.version.__version__)"
 
 COPY main.py .
 
